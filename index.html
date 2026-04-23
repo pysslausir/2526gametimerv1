@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <title>穿針引線大作戰 - 倒數計時器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* 避免iPad上選取文字干擾 */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: linear-gradient(145deg, #1e3c2c 0%, #0e2a1f 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, 'Segoe UI', 'Helvetica Neue', 'Noto Sans', sans-serif;
+            padding: 24px;
+        }
+
+        /* iPad 橫放最佳化容器，保持寬高比例舒適 */
+        .app-container {
+            max-width: 1200px;
+            width: 100%;
+            aspect-ratio: 16 / 9; /* 橫向視覺比例，類似平板橫放 */
+            background: rgba(255,248,225,0.9);
+            border-radius: 64px 48px 80px 48px;
+            box-shadow: 0 30px 40px rgba(0,0,0,0.4), inset 0 1px 3px rgba(255,255,200,0.6);
+            backdrop-filter: blur(2px);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 2rem 2rem;
+            transition: all 0.2s ease;
+        }
+
+        /* 標題區塊 - 穿針引線大作戰 */
+        .title-section {
+            text-align: center;
+            width: 100%;
+        }
+
+        .game-title {
+            font-size: clamp(2rem, 8vw, 3.8rem);
+            font-weight: 900;
+            letter-spacing: 4px;
+            color: #f7d44a;
+            text-shadow: 6px 6px 0 #b45f1b, 3px 3px 12px #2c1a0c;
+            background: linear-gradient(135deg, #ffec9f, #ffb347);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            text-shadow: none;
+            position: relative;
+            display: inline-block;
+            padding: 0 20px;
+        }
+        /* 加強文字實際顏色與立體感 (相容備用) */
+        .game-title {
+            color: #f9cf5c;
+            text-shadow: 4px 4px 0 #a35213;
+        }
+
+        .sub {
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: #2b5e2f;
+            background: #fef0cf;
+            display: inline-block;
+            padding: 0.2rem 1.5rem;
+            border-radius: 60px;
+            margin-top: 8px;
+            letter-spacing: 1px;
+            box-shadow: inset 0 0 2px #ccb37c, 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* 倒數計時器圓盤主視覺 */
+        .timer-panel {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 20px 0;
+            width: 100%;
+        }
+
+        .timer-card {
+            background: #1f2a1b;
+            border-radius: 88px;
+            padding: 0.2rem 0.8rem;
+            box-shadow: inset 0 -8px 0 #0f140c, 0 25px 35px rgba(0,0,0,0.3), inset 0 1px 4px rgba(255,255,180,0.8);
+        }
+
+        .timer-display {
+            font-family: 'Courier New', 'Fira Mono', 'JetBrains Mono', monospace;
+            font-weight: 800;
+            font-size: clamp(4rem, 16vw, 9rem);
+            background: #000000cc;
+            background: linear-gradient(145deg, #040a02, #182013);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: #f0ffe0;
+            text-shadow: 0 0 8px #aaff99, 0 4px 12px black;
+            letter-spacing: 8px;
+            padding: 0.2em 0.5em;
+            border-radius: 80px;
+            backdrop-filter: blur(4px);
+            min-width: 320px;
+            text-align: center;
+            background: #0e1a0b;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.6), 0 8px 20px rgba(0,0,0,0.3);
+            border: 2px solid #e9c983;
+        }
+
+        /* 狀態訊息 */
+        .status-message {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-top: 8px;
+            color: #d6492e;
+            background: #fff3cf;
+            display: inline-block;
+            padding: 4px 24px;
+            border-radius: 60px;
+            letter-spacing: 2px;
+            transition: 0.2s;
+        }
+
+        /* 按鈕群組，橫向排列大而易按 */
+        .button-group {
+            display: flex;
+            gap: 2rem;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            margin-top: 12px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            font-size: 1.8rem;
+            font-weight: bold;
+            padding: 0.8rem 2rem;
+            min-width: 160px;
+            border: none;
+            border-radius: 80px;
+            background: #f6ecc2;
+            color: #3d2a1a;
+            box-shadow: 0 8px 0 #9b6a3c;
+            cursor: pointer;
+            transition: 0.07s linear;
+            letter-spacing: 2px;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            backdrop-filter: blur(2px);
+        }
+
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 4px 0 #9b6a3c;
+        }
+
+        .btn-start {
+            background: #4cae4f;
+            color: #fef7cf;
+            box-shadow: 0 8px 0 #1e5622;
+            text-shadow: 0 1px 1px darkgreen;
+        }
+
+        .btn-reset {
+            background: #e09742;
+            color: #2c1a0a;
+            box-shadow: 0 8px 0 #8b4b1c;
+        }
+
+        /* 提醒震動與禁用效果 */
+        .btn:disabled {
+            opacity: 0.6;
+            transform: translateY(0);
+            cursor: not-allowed;
+            filter: grayscale(0.05);
+        }
+
+        /* 倒數結束特效閃爍邊框 */
+        @keyframes pulse-finish {
+            0% { border-color: #ffaa44; box-shadow: 0 0 0 0 #ffb347; }
+            100% { border-color: #ff5500; box-shadow: 0 0 0 12px rgba(255,80,40,0); }
+        }
+
+        .timer-finish {
+            animation: pulse-finish 0.8s ease 3;
+            border: 4px solid #ff884d !important;
+        }
+
+        /* 橫放適應，iPad 高度略調整 */
+        @media (orientation: landscape) {
+            .app-container {
+                padding: 1.2rem 2rem 1.8rem;
+            }
+            .timer-display {
+                letter-spacing: 5px;
+            }
+            .btn {
+                padding: 0.7rem 1.8rem;
+                font-size: 1.7rem;
+                min-width: 150px;
+            }
+        }
+
+        /* 純粹為了觸控按鈕區加大 */
+        button {
+            touch-action: manipulation;
+        }
+
+        footer {
+            font-size: 0.8rem;
+            color: #775d34;
+            background: #eadabc;
+            padding: 4px 12px;
+            border-radius: 50px;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="title-section">
+        <div class="game-title">🧵 穿針引線大作戰 🪡</div>
+        <div class="sub">⚡ 限時一分鐘 ⚡</div>
+    </div>
+
+    <div class="timer-panel">
+        <div class="timer-card">
+            <div class="timer-display" id="timerDisplay">01:00</div>
+        </div>
+    </div>
+
+    <div style="text-align: center; min-height: 68px;">
+        <div class="status-message" id="statusMsg">準備好了嗎？ 開始挑戰！</div>
+    </div>
+
+    <div class="button-group">
+        <button class="btn btn-start" id="startBtn">▶ 開始</button>
+        <button class="btn btn-reset" id="resetBtn">⟳ 重設</button>
+    </div>
+    <footer>✂️ 一分鐘內完成穿針引線任務 ✂️</footer>
+</div>
+
+<script>
+    (function(){
+        // 初始時間: 60 秒
+        let totalSeconds = 60;
+        let timerInterval = null;
+        let isRunning = false;
+        let isFinished = false;   // 輔助標記倒數歸零完成狀態
+
+        // DOM 元素
+        const timerDisplayEl = document.getElementById('timerDisplay');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const statusMsgDiv = document.getElementById('statusMsg');
+
+        // 格式化 mm:ss (兩位數分秒)
+        function formatTime(secs) {
+            if (secs < 0) secs = 0;
+            const mins = Math.floor(secs / 60);
+            const remainSecs = secs % 60;
+            return `${mins.toString().padStart(2, '0')}:${remainSecs.toString().padStart(2, '0')}`;
+        }
+
+        // 更新畫面顯示
+        function updateDisplay() {
+            timerDisplayEl.textContent = formatTime(totalSeconds);
+            // 附加一個小細節：時間歸零時特別顯示
+            if (totalSeconds === 0) {
+                timerDisplayEl.style.color = "#ffa07a";
+                timerDisplayEl.style.textShadow = "0 0 6px red";
+            } else {
+                timerDisplayEl.style.color = "#f0ffe0";
+                timerDisplayEl.style.textShadow = "0 0 8px #aaff99, 0 4px 12px black";
+            }
+        }
+
+        // 清除計時器並將運作旗標設為 false
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            isRunning = false;
+            // 按鈕狀態會另外透過 refreshButtons 管理
+        }
+
+        // 重置內部狀態（不自動啟動計時）
+        function resetTimer(keepStatusText = false) {
+            // 停止任何運行的計時
+            stopTimer();
+            // 重置秒數為 60
+            totalSeconds = 60;
+            isFinished = false;
+            updateDisplay();
+            // 移除結束時的閃爍 class
+            timerDisplayEl.classList.remove('timer-finish');
+            // 重設計時器顯示樣式恢復正常
+            timerDisplayEl.style.border = "";
+            // 根據需求變更狀態訊息（除非指定保留特殊文字，但重設時一律顯示預備文案）
+            if (!keepStatusText) {
+                statusMsgDiv.textContent = "🧵 重設完成，按開始挑戰 🧵";
+                statusMsgDiv.style.color = "#d6492e";
+                statusMsgDiv.style.backgroundColor = "#fff3cf";
+            } else {
+                // 備用但不影響主要邏輯
+                if (totalSeconds === 60) statusMsgDiv.textContent = "時間已重設，開始穿針引線吧！";
+            }
+            // 重要: 若之前因歸零而禁用開始按鈕，重設後要確保開始按鈕可用
+            // 並且如果重置時遊戲在未開始狀態，開始按鈕理應正常
+            refreshButtons();
+        }
+
+        // 倒數核心邏輯: 每秒減1
+        function tick() {
+            if (!isRunning) return; // 安全檢查
+            
+            if (totalSeconds > 0) {
+                totalSeconds--;
+                updateDisplay();
+                
+                // 當剩下最後10秒時改變狀態訊息增加緊張感（選擇性）
+                if (totalSeconds === 10) {
+                    statusMsgDiv.textContent = "⚠️ 剩下10秒！快穿針！⚠️";
+                    statusMsgDiv.style.backgroundColor = "#ffe0b5";
+                } else if (totalSeconds === 5) {
+                    statusMsgDiv.textContent = "🔥 最後衝刺！5秒 🔥";
+                    statusMsgDiv.style.backgroundColor = "#ffc48a";
+                } else if (totalSeconds > 0 && totalSeconds < 5) {
+                    if (totalSeconds === 4) statusMsgDiv.textContent = "⚡ 4秒！ 專注 ⚡";
+                    if (totalSeconds === 3) statusMsgDiv.textContent = "🎯 3 秒！ 🎯";
+                    if (totalSeconds === 2) statusMsgDiv.textContent = "✂️ 2 秒！ ✂️";
+                    if (totalSeconds === 1) statusMsgDiv.textContent = "⏰ 最後一秒！ ⏰";
+                }
+                
+                // 檢查是否歸零
+                if (totalSeconds === 0) {
+                    // 倒數結束，時間到！
+                    handleTimeUp();
+                }
+            } else {
+                // 理論上 totalSeconds 不大於0時直接觸發時間到，但安全起見
+                if (totalSeconds === 0 && !isFinished) {
+                    handleTimeUp();
+                } else if (totalSeconds < 0) {
+                    // 若意外負值，強制歸零停止
+                    totalSeconds = 0;
+                    updateDisplay();
+                    handleTimeUp();
+                }
+            }
+        }
+
+        // 處理時間結束
+        function handleTimeUp() {
+            if (isFinished) return; // 避免重複觸發
+            // 停止計時器
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            isRunning = false;
+            isFinished = true;
+            totalSeconds = 0;
+            updateDisplay();
+            
+            // 改變狀態訊息與風格
+            statusMsgDiv.textContent = "⏰ 時間到！ 穿針失敗... 重試一次吧 ⏰";
+            statusMsgDiv.style.backgroundColor = "#f4bc7c";
+            statusMsgDiv.style.color = "#ac2f1a";
+            // 加上閃爍特效
+            timerDisplayEl.classList.add('timer-finish');
+            // 觸發輕微觸覺回饋（iPad 支援的 vibration 需要判斷，但只是錦上添花）
+            if (window.navigator && window.navigator.vibrate) {
+                window.navigator.vibrate(200);
+            }
+            // 禁用開始按鈕，因為倒數歸零後必須先重設才能開始
+            refreshButtons();
+        }
+
+        // 開始倒數（條件：未運行且時間 >0 或 時間等於0但需要判斷禁止? 若是0則不允許啟動，必須先重設）
+        function startCountdown() {
+            // 重要：如果時間已經是 0 且未重設，禁止開始
+            if (totalSeconds <= 0 && !isFinished) {
+                // 特殊情況若數值歸零但未標記結束(保險)，直接呼叫重設提示
+                statusMsgDiv.textContent = "❌ 時間歸零，請按「重設」再挑戰 ❌";
+                return;
+            }
+            if (isFinished && totalSeconds === 0) {
+                statusMsgDiv.textContent = "🔄 挑戰已結束，請先按「重設」再開始 🔄";
+                return;
+            }
+            if (isRunning) {
+                // 如果已經在運行，不動作但給小提示（友善）
+                statusMsgDiv.textContent = "🎯 倒數進行中，保持專注 🎯";
+                setTimeout(() => {
+                    if (!isRunning) return;
+                    if (totalSeconds > 0 && totalSeconds <= 60 && statusMsgDiv.textContent.includes("進行中"))
+                        statusMsgDiv.textContent = "🧵 加油！快快穿針引線 🧵";
+                }, 1200);
+                return;
+            }
+            // 確保清除舊的計時器
+            if (timerInterval) clearInterval(timerInterval);
+            
+            // 如果目前總秒數 <= 0，強制不允許啟動，透過重設修正
+            if (totalSeconds <= 0) {
+                statusMsgDiv.textContent = "請先按「重設」來復原一分鐘時間";
+                return;
+            }
+            
+            // 啟動計時器
+            isRunning = true;
+            isFinished = false;
+            timerInterval = setInterval(() => {
+                tick();
+            }, 1000);
+            
+            // 更新狀態訊息為奮鬥模式
+            statusMsgDiv.textContent = "🧵 開始穿針！ 快、狠、準 🧵";
+            statusMsgDiv.style.backgroundColor = "#eef5d6";
+            statusMsgDiv.style.color = "#2c5e2a";
+            // 移除結束特效
+            timerDisplayEl.classList.remove('timer-finish');
+            timerDisplayEl.style.border = "";
+            refreshButtons();
+        }
+        
+        // 重設邏輯包裝（完全重置並停止計時）
+        function resetCountdown() {
+            // 若有運行，先停掉
+            stopTimer();
+            // 將秒數設為60，標記未結束，刷新顯示
+            totalSeconds = 60;
+            isFinished = false;
+            isRunning = false;
+            updateDisplay();
+            timerDisplayEl.classList.remove('timer-finish');
+            timerDisplayEl.style.border = "";
+            statusMsgDiv.textContent = "🪡 時間已重設！按下開始挑戰一分鐘 🪡";
+            statusMsgDiv.style.backgroundColor = "#fff3cf";
+            statusMsgDiv.style.color = "#d6492e";
+            // 清理可能殘留的邊界樣式
+            refreshButtons();
+            // 如果計時器存在 已經stopTimer內處理
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+        
+        // 根據目前狀態更新按鈕啟用 (開始按鈕在某些情形下disabled)
+        function refreshButtons() {
+            // 開始按鈕: 禁用條件 => 倒數運行中 或者 (已歸零且未重設) 或者 倒數結束標記且秒數為0但沒重設
+            let disableStart = false;
+            if (isRunning) disableStart = true;
+            if (!isRunning && (totalSeconds === 0 || isFinished === true) && totalSeconds === 0) disableStart = true;
+            // 額外如果時間小於0 也禁用
+            if (totalSeconds < 0) disableStart = true;
+            
+            startBtn.disabled = disableStart;
+            
+            // 重設按鈕永遠可用 (但如果有任何狀態都可用來重置)
+            resetBtn.disabled = false;
+            
+            // 優雅顯示開始按鈕樣式變化
+            if (disableStart) {
+                startBtn.style.opacity = "0.7";
+            } else {
+                startBtn.style.opacity = "1";
+            }
+        }
+        
+        // 監聽頁面可見性API，若倒數中但頁面隱藏，無需特殊處理，但保留背景運行(計時器精準度沒問題)
+        // 但為了避免在背景時過多無意義操作，但無需額外邏輯。
+        // 增加額外保護：若在倒數結束後，開始按鈕被禁用，重置恢復所有。
+        
+        // 綁定按鈕事件
+        startBtn.addEventListener('click', startCountdown);
+        resetBtn.addEventListener('click', () => {
+            resetCountdown();
+            // 重置時若計時器正在跑已停止, 並且所有狀態歸零
+            // 確保額外視覺反饋
+            if (window.navigator && window.navigator.vibrate) {
+                window.navigator.vibrate(50);
+            }
+        });
+        
+        // 初始化顯示與按鈕狀態
+        resetCountdown();  // 初始顯示01:00，狀態就緒
+        
+        // 為了iPad橫放體驗，防止從底部滑動時誤觸縮放，但保留預設縮放為正常
+        document.body.addEventListener('touchmove', function(e) {
+            // 不干擾滾動，但確保不會造成頁面拉動遮擋 (因為body固定背景)
+        }, { passive: false });
+        
+        // 添加額外安全回收計時器 (unload)
+        window.addEventListener('beforeunload', function() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+        });
+        
+        // 監聽轉向調整可能導致的樣式微調，但無需邏輯修改
+        window.addEventListener('resize', () => {
+            // 僅僅確保顯示刷新無影響，只是保證介面美觀
+            if (timerDisplayEl) {
+                // 無須處理
+            }
+        });
+        
+        // 最後確認倒數運行時避免雙擊開始導致多個計時器 (startCountdown已有保護)
+        // 並且將重設的輔助完整
+        console.log("穿針引線大作戰倒數計時器載入完成 | 橫放iPad體驗最佳");
+    })();
+</script>
+</body>
+</html>
